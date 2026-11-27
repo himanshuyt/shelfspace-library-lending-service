@@ -27,6 +27,7 @@ def create_library():
 
 def test_checkout_book():
     library, book_repo, loan_repo, copy1, copy2 = create_library()
+
     loan_record = library.checkout("101", "rahul")
 
     assert loan_record.borrower_name == "rahul"
@@ -37,25 +38,31 @@ def test_checkout_book():
 
 def test_checkout_due_date():
     library, book_repo, loan_repo, copy1, copy2 = create_library()
+
     loan_record = library.checkout("101", "rahul")
 
-    expected_date = date.today() + timedelta(days=14)
+    today = date.today()
+    loan_period = timedelta(days=14)
+    expected_date = today + loan_period
+
     assert loan_record.due_date == expected_date
 
 
 def test_no_copy_available():
     library, book_repo, loan_repo, copy1, copy2 = create_library()
-    copy1.is_available = False
+
     copy2.is_available = False
 
+    library.checkout("101", "rahul")
+
     with pytest.raises(NoCopyAvailableError):
-        library.checkout("101", "rahul")
+        library.checkout("101", "amit")
 
 
 def test_return_book():
     library, book_repo, loan_repo, copy1, copy2 = create_library()
-    loan_record = library.checkout("101", "rahul")
 
+    loan_record = library.checkout("101", "rahul")
     library.return_book(loan_record.loan_id)
 
     assert loan_record.returned is True
@@ -71,8 +78,8 @@ def test_invalid_loan():
 
 def test_return_book_twice():
     library, book_repo, loan_repo, copy1, copy2 = create_library()
-    loan_record = library.checkout("101", "rahul")
 
+    loan_record = library.checkout("101", "rahul")
     library.return_book(loan_record.loan_id)
 
     with pytest.raises(ValueError):
