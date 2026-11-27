@@ -19,7 +19,10 @@ class LibraryService:
         available_copy = None
 
         for copy_record in all_copies:
-            if copy_record.book.isbn == isbn and copy_record.is_available:
+            same_book = copy_record.book.isbn == isbn
+            copy_is_available = copy_record.is_available
+
+            if same_book and copy_is_available:
                 available_copy = copy_record
                 break
 
@@ -28,8 +31,13 @@ class LibraryService:
 
         available_copy.is_available = False
 
-        loan_id = len(self.loan_repository.list()) + 1
-        due_date = date.today() + timedelta(days=14)
+        all_loans = self.loan_repository.list()
+        loan_count = len(all_loans)
+        loan_id = loan_count + 1
+
+        today = date.today()
+        loan_period = timedelta(days=14)
+        due_date = today + loan_period
 
         new_loan = loan(
             loan_id,
@@ -40,6 +48,7 @@ class LibraryService:
         )
 
         self.loan_repository.add(new_loan)
+
         return new_loan
 
     def return_book(self, loan_id):
@@ -52,6 +61,8 @@ class LibraryService:
             raise ValueError("Book already returned")
 
         loan_record.returned = True
-        loan_record.copy.is_available = True
+
+        borrowed_copy = loan_record.copy
+        borrowed_copy.is_available = True
 
         return loan_record
