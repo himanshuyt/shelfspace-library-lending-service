@@ -1,6 +1,5 @@
 from datetime import date, timedelta
 
-from store import BookRepository, LoanRepository
 from models import book, copy, loan
 from exceptions import NoCopyAvailableError, LoanNotFoundError
 
