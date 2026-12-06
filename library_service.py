@@ -66,3 +66,35 @@ class LibraryService:
         borrowed_copy.is_available = True
 
         return loan_record
+
+    def search_books(self, query):
+        search_text = query.strip().lower()
+        all_books = self.book_repository.list()
+        matching_books = []
+
+        if search_text == "":
+            return matching_books
+
+        for book_record in all_books:
+            title = book_record.title.lower()
+            author = book_record.author.lower()
+            score = 0
+
+            if title == search_text:
+                score = score + 10
+            elif search_text in title:
+                score = score + 5
+
+            if search_text in author:
+                score = score + 3
+
+            if score > 0:
+                matching_books.append((score, book_record))
+
+        matching_books.sort(key=lambda result: result[0], reverse=True)
+
+        top_results = []
+        for score, book_record in matching_books[:10]:
+            top_results.append(book_record)
+
+        return top_results
