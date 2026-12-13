@@ -71,7 +71,7 @@ def test_cache_is_cleared_after_checkout_and_return(library):
     assert book_repository.list_calls == first_call_count + 2
 
 
-def test_sold_out_with_real_database(library):
+def test_sold_out(library):
     service, book_repository, loan_repository, database_path = library
 
     service.checkout("ISBN001", "Rahul")
