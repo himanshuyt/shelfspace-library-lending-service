@@ -1,13 +1,18 @@
+import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from seed_data import load_books
-from fastapi import FastAPI, HTTPException
 from schemas import CheckoutRequest
 from exceptions import NoCopyAvailableError, LoanNotFoundError
-
-from store import BookRepository, LoanRepository
+from store import (
+    BookRepository,
+    LoanRepository,
+    SqliteBookRepository,
+    SqliteLoanRepository
+)
 from library_service import LibraryService
+from database import initialize_database
 
 
 app = FastAPI(
@@ -16,16 +21,26 @@ app = FastAPI(
     version="1.0.0"
 )
 
+store_type = os.getenv("STORE_TYPE", "memory").lower()
 
-book_repository = BookRepository()
-loan_repository = LoanRepository()
+if store_type == "sqlite":
+    initialize_database()
+    book_repository = SqliteBookRepository()
+    loan_repository = SqliteLoanRepository()
+else:
+    book_repository = BookRepository()
+    loan_repository = LoanRepository()
 
 library_service = LibraryService(
     book_repository,
     loan_repository
 )
 
-load_books(book_repository)
+if store_type == "sqlite":
+    if not book_repository.list():
+        load_books(book_repository)
+else:
+    load_books(book_repository)
 
 
 @app.get("/")
@@ -34,20 +49,20 @@ def home():
         "message": "Welcome to ShelfSpace Library API"
     }
 
+
 @app.get("/books")
 def get_books():
     all_books = book_repository.list()
 
-    result = []
-
-    for book_record in all_books:
-        result.append({
+    return [
+        {
             "title": book_record.title,
             "author": book_record.author,
             "isbn": book_record.isbn
-        })
+        }
+        for book_record in all_books
+    ]
 
-    return result
 
 @app.post("/checkout")
 def checkout_book(request: CheckoutRequest):
@@ -68,19 +83,16 @@ def checkout_book(request: CheckoutRequest):
 
     except NoCopyAvailableError as error:
         raise HTTPException(status_code=409, detail=str(error))
-
     except ValueError as error:
         raise HTTPException(status_code=404, detail=str(error))
+
 
 @app.get("/loans/{loan_id}")
 def get_loan(loan_id: int):
     loan_record = loan_repository.get(loan_id)
 
     if loan_record is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Loan not found"
-        )
+        raise HTTPException(status_code=404, detail="Loan not found")
 
     return {
         "loan_id": loan_record.loan_id,
@@ -89,6 +101,7 @@ def get_loan(loan_id: int):
         "due_date": loan_record.due_date,
         "returned": loan_record.returned
     }
+
 
 @app.post("/return/{loan_id}")
 def return_book(loan_id: int):
@@ -102,16 +115,10 @@ def return_book(loan_id: int):
         }
 
     except LoanNotFoundError:
-        raise HTTPException(
-            status_code=404,
-            detail="Loan not found"
-        )
-
+        raise HTTPException(status_code=404, detail="Loan not found")
     except ValueError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
+        raise HTTPException(status_code=400, detail=str(error))
+
 
 @app.get("/books/search")
 def search_books(q: str):
