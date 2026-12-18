@@ -1,36 +1,55 @@
 # ShelfSpace - Library Lending API
 
-A library management REST API built using Python and FastAPI.
+A library management REST API built with Python and FastAPI.
 
 ## Features
 
-- View all books
+- List books and search by title or author
 - Checkout and return books
 - Retrieve loan details
-- Search books using relevance-based ranking
 - SQLite database storage
-- LRU cache for repeated searches
 - Safe checkout when requests happen at the same time
+- ISBN-based book import with duplicate detection
+- Database health endpoint
+- Automated tests with pytest and GitHub Actions
 
-## Technologies
+## Requirements
 
-- Python
-- FastAPI
-- SQLite
-- Pytest
-- HTTPX
+- Python 3.10 or newer
+- pip
 
-## Installation
+## Fresh installation
 
 ```bash
 git clone https://github.com/himanshuyt/shelfspace-library-lending-service.git
 cd shelfspace-library-lending-service
+python -m venv .venv
+```
+
+Activate the virtual environment:
+
+Windows PowerShell:
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-## Run the application
+## Run the API
 
-The default setting uses the in-memory repositories:
+The default configuration uses in-memory storage:
 
 ```bash
 python -m uvicorn app:app --reload
@@ -43,60 +62,34 @@ $env:STORE_TYPE="sqlite"
 python -m uvicorn app:app --reload
 ```
 
-SQLite uses `shelfspace.db` by default. Set `DATABASE_PATH` to use another database file.
+To use SQLite on macOS/Linux:
 
-API documentation:
+```bash
+STORE_TYPE=sqlite python -m uvicorn app:app --reload
+```
 
-http://127.0.0.1:8000/docs
+SQLite stores data in `shelfspace.db` by default. Set `DATABASE_PATH` to use a different file.
 
-## API Endpoints
+Open the API documentation at http://127.0.0.1:8000/docs.
+
+## API endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | / | Welcome message |
+| GET | /health | Check SQLite database connectivity |
 | GET | /books | List all books |
 | POST | /checkout | Borrow a book |
 | POST | /return/{loan_id} | Return a book |
 | GET | /loans/{loan_id} | Get loan details |
 | GET | /books/search?q=Python | Search books |
 
-## Checkout example
-
-POST /checkout
-
-```json
-{
-  "isbn": "ISBN001",
-  "borrower_name": "Rahul"
-}
-```
-
-## Search ranking
-
-- Exact title match: +10 points
-- Partial title match: +5 points
-- Author match: +3 points
-- Results sorted by score
-- Maximum 10 results
-
-Search results are stored in a small LRU cache. Repeated queries reuse the cached result. The cache is cleared after a checkout or return.
-
-## SQLite storage
-
-The SQLite database has three tables:
-
-- `books` stores book details.
-- `copies` stores each physical copy and its availability.
-- `loans` stores borrowing records.
-
-The application creates the tables when it starts. The repositories use the same methods as the in-memory repositories, so the service can work with either storage option.
-
-## Checkout safety
-
-Checkout uses a SQLite `BEGIN IMMEDIATE` transaction. SQLite obtains a write reservation before checking and updating availability. A partial unique index also prevents more than one active loan for the same copy.
-
 ## Run tests
 
 ```bash
 python -m pytest tests/ -v
 ```
+
+GitHub Actions runs the same test command on pushes and pull requests targeting `main`.
+
+See [DEPLOY.md](DEPLOY.md) for setup and deployment notes.

@@ -1,4 +1,5 @@
 import os
+import sqlite3
 
 from fastapi import FastAPI, HTTPException
 
@@ -12,7 +13,7 @@ from store import (
     SqliteLoanRepository
 )
 from library_service import LibraryService
-from database import initialize_database
+from database import get_connection, initialize_database
 
 
 app = FastAPI(
@@ -48,6 +49,24 @@ def home():
     return {
         "message": "Welcome to ShelfSpace Library API"
     }
+
+
+@app.get("/health")
+def health():
+    connection = None
+
+    try:
+        connection = get_connection()
+        connection.execute("SELECT 1")
+        return {"status": "healthy"}
+    except sqlite3.Error:
+        raise HTTPException(
+            status_code=503,
+            detail="Database unavailable"
+        )
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 @app.get("/books")
